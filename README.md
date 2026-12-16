@@ -83,8 +83,11 @@ senha do compartimento (o cliente valida o hash SHA-256 armazenado). As regras:
   `ym` (`YYYY-MM`), `refId`, `amount` (inteiro em centavos), `until`
   (`YYYY-MM` ou `null`, o último mês da compra parcelada) e `createdAt`. O
   `update` existe porque a mesma chave volta a ser gravada quando uma compra
-  parcelada idêntica entra depois do fim da anterior; `delete` fica bloqueado,
-  porque o registro é o histórico do que já foi importado;
+  parcelada idêntica entra depois do fim da anterior, ou quando o lançamento
+  de uma compra importada foi apagado e ela entra de novo. O `delete` só vale
+  para a compra ignorada (`kind == 'skipped'`), que é o que a limpeza dos
+  gastos variáveis do mês apaga; o registro de compra importada continua sem
+  `delete`, porque guarda o histórico de categorias por estabelecimento;
 - em `aiAnalyses/{ym}`, liberam a análise de IA do mês (subaba das
   Estatísticas): um documento por mês, com id `YYYY-MM`, e só as chaves
   `payload` (texto JSON com a análise e o retrato das métricas, até 500 mil
