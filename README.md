@@ -69,11 +69,12 @@ senha do compartimento (o cliente valida o hash SHA-256 armazenado). As regras:
   prazo. Em `fixedEntries` aceitam também `paidAmount` (inteiro em centavos ou
   `null`, opcional), o valor guardado quando esse gasto fica pago em parte;
 - em `settings/{settingId}`, liberam só o documento `ai`, a configuração de
-  IA da importação de fatura (a fila de até 6 modelos em `chain`, as
-  instruções em `instructions` e `updatedAt`). Ele aceita só essas chaves
-  (`hasOnly`) e pode ser apagado (o "Remover" da tela de IA). A chave de API
-  chega aqui já cifrada no app, com uma chave derivada da senha do
-  compartimento: a leitura continua aberta a quem sabe o id, como no resto;
+  IA do compartimento (a fila de até 6 modelos em `chain`, as instruções de
+  cada uso em `instructions`, hoje `categorize` e `analysis`, e `updatedAt`).
+  Ele aceita só essas chaves (`hasOnly`) e pode ser apagado (o "Remover" da
+  tela de IA). A chave de API chega aqui já cifrada no app, com uma chave
+  derivada da senha do compartimento: a leitura continua aberta a quem sabe o
+  id, como no resto;
 - em `importedItems`, liberam o registro de importação de fatura: um documento
   por compra já revisada, com `kind` (`expense`, `fixed` ou `skipped`), `key`,
   `ym` (`YYYY-MM`), `refId`, `amount` (inteiro em centavos), `until`
@@ -81,6 +82,13 @@ senha do compartimento (o cliente valida o hash SHA-256 armazenado). As regras:
   `update` existe porque a mesma chave volta a ser gravada quando uma compra
   parcelada idêntica entra depois do fim da anterior; `delete` fica bloqueado,
   porque o registro é o histórico do que já foi importado;
+- em `aiAnalyses/{ym}`, liberam a análise de IA do mês (subaba das
+  Estatísticas): um documento por mês, com id `YYYY-MM`, e só as chaves
+  `payload` (texto JSON com a análise e o retrato das métricas, até 500 mil
+  caracteres), `model` (até 200 caracteres), `dataHash` (assinatura dos
+  lançamentos quando a análise foi feita, até 128 caracteres), `createdAt` e
+  `version` (inteiros). Gerar de novo substitui a anterior; `delete` fica
+  bloqueado;
 - em `months/{ym}/expenses` (create) e em `fixedExpenses`, aceitam `importKey`
   (string, opcional): a chave da compra que veio da fatura importada. Ela fica
   fora da lista de campos do `update` do lançamento, então não muda depois de
@@ -94,9 +102,9 @@ senha do compartimento (o cliente valida o hash SHA-256 armazenado). As regras:
 
 O Firestore nega tudo que não está explicitamente liberado, então **coleção nova
 no app exige bloco novo aqui**. Hoje existem `fixedExpenses`, `categories`,
-`origins`, `plans`, `settings`, `importedItems` e `months` (com `fixedEntries`,
-`categoryEntries`, `originEntries` e `expenses`). Sem o bloco, a tela do app falha com `permission-denied` sem
-conseguir nem listar.
+`origins`, `plans`, `settings`, `importedItems`, `aiAnalyses` e `months` (com
+`fixedEntries`, `categoryEntries`, `originEntries` e `expenses`). Sem o bloco,
+a tela do app falha com `permission-denied` sem conseguir nem listar.
 
 ## Desenvolvimento local
 
