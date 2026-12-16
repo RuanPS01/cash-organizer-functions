@@ -197,6 +197,28 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Análise de IA do mês (subaba das Estatísticas): um documento por mês,
+      // com id igual à chave do mês. O conteúdo da análise (texto da IA e
+      // retrato das métricas usadas) vai como texto JSON em `payload`, com
+      // teto de tamanho, para a regra não precisar conhecer cada campo da
+      // análise. `dataHash` é a assinatura dos lançamentos do mês quando a
+      // análise foi feita: é o que avisa que ela ficou para trás. Gerar de
+      // novo substitui a anterior; não se apaga.
+      match /aiAnalyses/{monthId} {
+        allow read: if true;
+        allow create, update: if monthId.matches('[0-9]{4}-[0-9]{2}')
+                              && request.resource.data.keys().hasOnly(['payload', 'model', 'dataHash', 'createdAt', 'version'])
+                              && request.resource.data.payload is string
+                              && request.resource.data.payload.size() <= 500000
+                              && request.resource.data.model is string
+                              && request.resource.data.model.size() <= 200
+                              && request.resource.data.dataHash is string
+                              && request.resource.data.dataHash.size() <= 128
+                              && request.resource.data.createdAt is int
+                              && request.resource.data.version is int;
+        allow delete: if false;
+      }
+
       match /months/{monthId} {
         allow read: if true;
         // `currentWeek` é a semana corrente do mês (1 a 4), que o usuário vira
