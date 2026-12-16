@@ -33,8 +33,8 @@ senha do compartimento (o cliente valida o hash SHA-256 armazenado). As regras:
 - validam a estrutura básica dos documentos (tipos, valores em centavos >= 0 etc.);
 - em `expenses`, liberam a edição do lançamento feita no histórico do mês:
   `amount`, `description`, a classificação (`categoryId`, `categoryName`,
-  `originId`, `originName`) e a data do gasto (`createdAt` e `week`, que andam
-  juntos porque a semana é derivada da data). A reclassificação em lote usa a
+  `originId`, `originName`), a data do gasto (`createdAt`) e a semana (`week`).
+  A reclassificação em lote usa a
   mesma regra, tocando só a classificação. Qualquer outro campo segue
   bloqueado, e o lançamento nunca muda de mês: editar a data reescreve os dois
   campos, não move o documento de coleção;
@@ -49,7 +49,10 @@ senha do compartimento (o cliente valida o hash SHA-256 armazenado). As regras:
   o usuário vira no botão da aba Adicionar), `weekChangedAt` e `income`, a renda
   líquida daquele mês (inteiro em centavos, opcional): ela é copiada do
   compartimento quando o mês nasce e fica no mês para que mudar a renda hoje não
-  reescreva o restante de um mês já fechado;
+  reescreva o restante de um mês já fechado. Aceitam também `extraIncome`, a
+  renda extra só daquele mês (inteiro em centavos >= 0, opcional), informada no
+  card de Renda da tela Gerenciar: o mês novo nasce sem ela, e por isso ela
+  volta a zero na virada;
 - em `plans`, liberam o planejamento financeiro da aba Planejamento do app:
   nome, tipo (`accumulate` para "quanto vou juntar" e `goal` para "quanto
   guardar por mês"), valores em centavos (`monthlyAmount`, `targetAmount` e
@@ -93,6 +96,10 @@ senha do compartimento (o cliente valida o hash SHA-256 armazenado). As regras:
   (string, opcional): a chave da compra que veio da fatura importada. Ela fica
   fora da lista de campos do `update` do lançamento, então não muda depois de
   criada;
+- em `months/{ym}/expenses` (create), aceitam `addedAt` (inteiro > 0,
+  opcional): o momento do cadastro, que ordena no histórico os gastos do mesmo
+  dia na ordem em que entraram (na importação, na ordem da revisão). Também
+  fica fora do `update`: editar o lançamento não muda a ordem dele;
 - em `fixedExpenses` e em `months/{ym}/fixedEntries`, tratam `idealAmount` como
   opcional. O gasto fixo não tem mais gasto ideal separado (o valor da conta é o
   próprio previsto do mês), então o app parou de escrever esse campo: enquanto a

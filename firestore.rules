@@ -227,7 +227,8 @@ service cloud.firestore {
         // nasce: é ela que o resumo do mês usa como referência do restante, e
         // fica no mês para que mudar a renda hoje não reescreva um mês
         // fechado. Opcional porque o mês criado antes do campo não tem a
-        // chave.
+        // chave. `extraIncome` é a renda extra só daquele mês, informada em
+        // Gerenciar; o mês novo nasce sem ela, que vale zero.
         allow create, update: if monthId.matches('[0-9]{4}-[0-9]{2}')
                               && request.resource.data.status in ['open', 'closed']
                               && (!('currentWeek' in request.resource.data)
@@ -236,7 +237,10 @@ service cloud.firestore {
                                       && request.resource.data.currentWeek <= 4))
                               && (!('income' in request.resource.data)
                                   || (request.resource.data.income is int
-                                      && request.resource.data.income >= 0));
+                                      && request.resource.data.income >= 0))
+                              && (!('extraIncome' in request.resource.data)
+                                  || (request.resource.data.extraIncome is int
+                                      && request.resource.data.extraIncome >= 0));
         allow delete: if false;
 
         // A linha de gasto fixo do mês acompanha o cadastro e também não tem
@@ -296,6 +300,10 @@ service cloud.firestore {
           // `importKey` é a chave da compra na fatura importada; ausente no
           // lançamento digitado à mão. Ela não entra na lista do update: a
           // ligação com o registro de importação não muda depois de criada.
+          // `addedAt` é o momento do cadastro, que ordena no histórico os
+          // gastos do mesmo dia; opcional porque o lançamento antigo não tem,
+          // e também fica fora do update, porque editar não é cadastrar de
+          // novo.
           allow create: if request.resource.data.amount is int
                         && request.resource.data.amount > 0
                         && request.resource.data.categoryId is string
@@ -304,10 +312,13 @@ service cloud.firestore {
                         && request.resource.data.week >= 1
                         && request.resource.data.week <= 4
                         && (!('importKey' in request.resource.data)
-                            || request.resource.data.importKey is string);
+                            || request.resource.data.importKey is string)
+                        && (!('addedAt' in request.resource.data)
+                            || (request.resource.data.addedAt is int
+                                && request.resource.data.addedAt > 0));
           // O histórico do mês edita o lançamento inteiro no modal do lápis:
-          // valor, descrição, classificação (categoria e origem) e a data do
-          // gasto, que traz a semana junto, porque a semana é derivada dela.
+          // valor, descrição, classificação (categoria e origem), a data do
+          // gasto e a semana.
           // A reclassificação em lote usa a mesma regra, tocando só a
           // classificação. O documento nunca muda de mês: editar a data
           // reescreve createdAt e week, não move o lançamento de coleção.
